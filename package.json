@@ -19,6 +19,7 @@
   ],
   "scripts": {
     "build": "tsc && node -e \"require('fs').copyFileSync('nodes/AlphaWa/alphawa.svg','dist/nodes/AlphaWa/alphawa.svg')\"",
+    "prepack": "npm run build",
     "test": "npm run build && node --test test/helpers.test.js test/nodes.test.js"
   },
   "n8n": {

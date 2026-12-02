@@ -72,3 +72,36 @@ test('trigger adds and removes its hook, keeping others', async () => {
 	await t.webhookMethods.default.delete.call(c);
 	assert.deepEqual(hooks, [{ url: 'https://other' }]);
 });
+
+test('trigger webhook: signature and event filter', async () => {
+	const { createHmac } = require('node:crypto');
+	const t = new AlphaWaTrigger();
+	const run = async (secret, { body, sig, raw = true, events = ['call'] }) => {
+		const status = [];
+		const bytes = Buffer.from(JSON.stringify(body));
+		const c = {
+			getCredentials: async () => ({ ...creds, webhookSecret: secret }),
+			getNodeParameter: (n, fb) => (n === 'events' ? events : fb),
+			getRequestObject: () => ({ rawBody: raw ? bytes : undefined, headers: { 'x-alpha-signature': sig }, body }),
+			getResponseObject: () => ({ status: (code) => ({ send: () => status.push(code) }) }),
+			getBodyData: () => body,
+			helpers: { returnJsonArray: (b) => [{ json: b }] },
+		};
+		return { res: await t.webhook.call(c), status };
+	};
+	const body = { event: 'call', instance: 'sales', data: {} };
+	const good = 'sha256=' + createHmac('sha256', 'k').update(JSON.stringify(body)).digest('hex');
+
+	let r = await run('k', { body, sig: good });
+	assert.deepEqual(r.res.workflowData, [[{ json: body }]]);
+	r = await run('k', { body, sig: 'sha256=00' });
+	assert.deepEqual([r.res, r.status], [{ noWebhookResponse: true }, [401]]);
+	r = await run('k', { body, sig: undefined });
+	assert.deepEqual(r.status, [401]);
+	r = await run('k', { body, sig: good, raw: false });
+	assert.deepEqual(r.status, [500]);
+	r = await run('', { body, sig: undefined });
+	assert.ok(r.res.workflowData);
+	r = await run('', { body, sig: undefined, events: ['messages.upsert'] });
+	assert.deepEqual(r.res, { webhookResponse: 'ignored' });
+});

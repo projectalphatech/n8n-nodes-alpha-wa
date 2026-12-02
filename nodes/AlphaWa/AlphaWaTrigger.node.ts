@@ -58,7 +58,7 @@ export class AlphaWaTrigger implements INodeType {
 				default: ['messages.upsert'],
 				description: 'Empty: every event. Ban Risk and Failover need engine v0.6 or later.',
 				options: [
-					{ name: 'Message Received or Sent', value: 'messages.upsert' },
+					{ name: 'Message Received', value: 'messages.upsert' },
 					{ name: 'Message Delivered / Read', value: 'message.status' },
 					{ name: 'Connection Update', value: 'connection.update' },
 					{ name: 'QR Updated', value: 'qr.updated' },
@@ -80,6 +80,7 @@ export class AlphaWaTrigger implements INodeType {
 				// Re-create when the event filter changed since activation.
 				return !!mine && [...(mine.events ?? [])].sort().join() === [...events].sort().join();
 			},
+			// ponytail: GET then PUT replaces the whole list; two workflows activating at the same moment can drop one hook.
 			async create(this: IHookFunctions): Promise<boolean> {
 				const url = this.getNodeWebhookUrl('default') as string;
 				const events = this.getNodeParameter('events', []) as string[];
@@ -107,7 +108,12 @@ export class AlphaWaTrigger implements INodeType {
 		const creds = await this.getCredentials('alphaWaApi');
 		const secret = String(creds.webhookSecret ?? '');
 		if (secret) {
-			const raw = (req as unknown as { rawBody?: Buffer }).rawBody ?? Buffer.from(JSON.stringify(req.body));
+			// Re-serialized JSON never matches the engine's bytes, so without the raw body we can't verify.
+			const raw = (req as unknown as { rawBody?: Buffer }).rawBody;
+			if (!raw) {
+				this.getResponseObject().status(500).send('raw body unavailable, cannot verify signature');
+				return { noWebhookResponse: true };
+			}
 			if (!verifySignature(secret, raw, req.headers['x-alpha-signature'] as string | undefined)) {
 				this.getResponseObject().status(401).send('bad signature');
 				return { noWebhookResponse: true };

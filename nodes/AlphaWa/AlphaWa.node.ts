@@ -41,7 +41,7 @@ export class AlphaWa implements INodeType {
 				name: 'numberId',
 				type: 'string',
 				default: '',
-				description: 'The number id on a manager (as in /n/{id}/). Leave empty for a single-mode engine or a per-number key on its own URL.',
+				description: 'The number id on a manager (as in /n/{id}/). Leave empty for a single-mode engine.',
 			},
 			{
 				displayName: 'Operation',
