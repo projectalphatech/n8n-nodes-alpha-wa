@@ -1,0 +1,42 @@
+{
+  "name": "n8n-nodes-alpha-wa",
+  "version": "0.1.0",
+  "description": "n8n nodes for alpha-wa-engine: send WhatsApp messages and trigger workflows on WhatsApp events",
+  "keywords": [
+    "n8n-community-node-package",
+    "whatsapp",
+    "alpha-wa-engine"
+  ],
+  "license": "MIT",
+  "author": "Project Alpha Tech",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/projectalphatech/n8n-nodes-alpha-wa.git"
+  },
+  "main": "index.js",
+  "files": [
+    "dist"
+  ],
+  "scripts": {
+    "build": "tsc && node -e \"require('fs').copyFileSync('nodes/AlphaWa/alphawa.svg','dist/nodes/AlphaWa/alphawa.svg')\"",
+    "test": "npm run build && node --test test/helpers.test.js test/nodes.test.js"
+  },
+  "n8n": {
+    "n8nNodesApiVersion": 1,
+    "credentials": [
+      "dist/credentials/AlphaWaApi.credentials.js"
+    ],
+    "nodes": [
+      "dist/nodes/AlphaWa/AlphaWa.node.js",
+      "dist/nodes/AlphaWa/AlphaWaTrigger.node.js"
+    ]
+  },
+  "peerDependencies": {
+    "n8n-workflow": "*"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.11",
+    "n8n-workflow": "^3.4.1",
+    "typescript": "^7.0.2"
+  }
+}
